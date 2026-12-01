@@ -1,13 +1,13 @@
 {
   "channel": "nightly",
-  "version": "1.0.2-nightly.20261116",
-  "notes": "# HyperPlayer Nightly 20261116\n\n**版本号：1.0.2-nightly.20261116（基础 1.0.1 + 构建日期，非正式发版，不自动升级版本号）**\n\n## 代码变动（自上次 Nightly 构建 nightly-20261106 起）\n\n- feat(playlists): paginate playlist details on demand (0291c7e)\n- docs(perf): record representative loading baseline (6b3e680)\n- docs(perf): clarify measured coverage and incomplete loading baseline (bb4cc49)\n- test(perf): add controlled loading baseline instrumentation (0504951)\n- perf(search): 虚拟化歌曲行以减少滚动布局与交互开销 (f3c293d)\n- refactor(playback): 将取歌 URL 缓存纳入预载账本 (158964f)\n- refactor(server): 收拢剩余服务过期缓存并保留旧行为 (6ca1d6d)\n\n\n---\n**下载**\n\n- `HyperPlayer-*-Setup.exe` —— NSIS 安装包，双击安装（推荐普通用户）\n\n⚠️ 自动构建的测试版本，可能不稳定。仅供主动切换到「每日构建（Nightly）」渠道的用户，不影响正式版更新通道。",
+  "version": "1.0.2-nightly.20261201",
+  "notes": "# HyperPlayer Nightly 20261201\n\n**版本号：1.0.2-nightly.20261201（基础 1.0.1 + 构建日期，非正式发版，不自动升级版本号）**\n\n## 代码变动（自上次 Nightly 构建 nightly-20261116 起）\n\n- fix(playlists): harden paging and full queue preparation (7a90829)\n\n\n---\n**下载**\n\n- `HyperPlayer-*-Setup.exe` —— NSIS 安装包，双击安装（推荐普通用户）\n\n⚠️ 自动构建的测试版本，可能不稳定。仅供主动切换到「每日构建（Nightly）」渠道的用户，不影响正式版更新通道。",
   "artifacts": {
     "win-x64": {
       "urls": [
-        "https://github.com/SoundFieldLab/HyperPlayer/releases/download/nightly-20261116/HyperPlayer-1.0.2-nightly.20261116-Setup.exe"
+        "https://github.com/SoundFieldLab/HyperPlayer/releases/download/nightly-20261201/HyperPlayer-1.0.2-nightly.20261201-Setup.exe"
       ],
-      "sha256": "8d2e9a28c245a4b082b24508c63eb6da645e451e2a0f0c670db5a736274a4096"
+      "sha256": "accca86f77515313a795ff579e49b15232d0f9c3dfd87c1582c6f7a46613edfa"
     }
   }
 }
