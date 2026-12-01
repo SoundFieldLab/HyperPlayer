@@ -1093,22 +1093,27 @@ function ExploreView({
   const handlePlayAllFromDetail = async () => {
     if (!detail?.playlist) return
     try {
-      const completeSongs = playlistPaging.hasMore
+      const usesPaging = detailUsesPagingRef.current
+      const completeSongs = usesPaging && playlistPaging.hasMore
         ? await playlistPaging.loadAll()
-        : playlistPaging.songs
+        : usesPaging
+          ? playlistPaging.songs
+          : detail.songs
       if (completeSongs.length === 0) return
       const completeDetail: ExploreDetail & { paging?: PlaylistPagingSnapshot } = {
-        playlist: playlistPaging.playlist
+        playlist: usesPaging && playlistPaging.playlist
           ? { ...detail.playlist, ...playlistPaging.playlist }
           : detail.playlist,
         songs: completeSongs,
-        paging: {
-          songs: completeSongs,
-          playlist: detail.playlist,
-          nextOffset: completeSongs.length,
-          hasMore: false,
-          total: completeSongs.length,
-        },
+        ...(usesPaging ? {
+          paging: {
+            songs: completeSongs,
+            playlist: detail.playlist,
+            nextOffset: completeSongs.length,
+            hasMore: false,
+            total: completeSongs.length,
+          },
+        } : {}),
       }
       closeExploreDetail()
       onSongSelect(completeSongs[0], completeSongs, {

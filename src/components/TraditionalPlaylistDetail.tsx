@@ -95,6 +95,19 @@ function TraditionalPlaylistDetail({
   const canSubscribePlaylist = getPlatformCapabilities(platform).subscribePlaylist && !isOwner && !playlist?.isLike
   const totalDuration = useMemo(() => songs.reduce((sum, song) => sum + (song.duration || 0), 0), [songs])
   const coverUrl = playlist?.coverImgUrl || playlist?.coverUrl || coverOf(songs[0])
+  const selectSong = async (song: Song) => {
+    if (!paging) {
+      onSongSelect(song, songs)
+      return
+    }
+    try {
+      const prepared = await paging.prepareSong(song)
+      if (prepared.songs.length > 0) onSongSelect(prepared.song, prepared.songs)
+      else onSongSelect(song, songs)
+    } catch {
+      // 完整准备失败时保留详情页，错误由 paging.allError 展示。
+    }
+  }
   // 创建者：收藏歌单显示真实创建者；自建/我喜欢无 creator 时回退当前登录用户
   const creatorName = playlist?.creator?.nickname || ownUserName || ''
   const creatorId = playlist?.creator?.userId !== undefined && playlist?.creator?.userId !== null && String(playlist?.creator?.userId) !== ''
@@ -261,8 +274,8 @@ function TraditionalPlaylistDetail({
                       key={`${songKey(song)}:${index}`}
                       role="button"
                       tabIndex={0}
-                      onClick={() => onSongSelect(song, songs)}
-                      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSongSelect(song, songs) } }}
+                      onClick={() => void selectSong(song)}
+                      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); void selectSong(song) } }}
                       onContextMenu={event => { event.preventDefault(); setMenu({ show: true, x: event.clientX, y: event.clientY, song }) }}
                       className={`group absolute left-0 right-0 grid cursor-pointer grid-cols-[minmax(0,1fr)_44px_minmax(110px,.7fr)_58px] items-center gap-3 px-4 transition ${active ? (dark ? 'bg-white/10' : 'bg-pink-50') : dark ? 'hover:bg-white/[.055]' : 'hover:bg-slate-50'}`}
                       style={{ top: index * DETAIL_ROW_HEIGHT, height: DETAIL_ROW_HEIGHT }}
@@ -327,7 +340,7 @@ function TraditionalPlaylistDetail({
       contentPaddingTop={24}
       autoScroll
     />
-    <SongContextMenu show={menu.show} x={menu.x} y={menu.y} song={menu.song} onClose={() => setMenu({ show: false, x: 0, y: 0, song: null })} onPlayNow={song => onSongSelect(song, songs)} onPlayNext={onPlayNext} onAddToFavorites={onAddToFavorites} onRemoveFromFavorites={onRemoveFromFavorites} onAddToPlaylist={onAddToPlaylist} onRemoveFromPlaylist={onRemoveFromPlaylist ? song => { void onRemoveFromPlaylist(song, playlistId) } : undefined} currentPlaylistId={playlistId} onViewComments={onViewComments} onViewAlbum={song => { const albumId = song.album?.mid || song.album?.id; if (albumId) onOpenAlbum?.(String(albumId), song.platform || platform) }} onViewArtist={song => { const artist = song.artists?.[0]; const artistId = artist?.mid || artist?.id; if (artistId) onOpenArtist?.(String(artistId), song.platform || platform) }} onCopyInfo={onCopyInfo} userPlaylists={userPlaylists} platform={platform} playerTheme={playerTheme} />
+    <SongContextMenu show={menu.show} x={menu.x} y={menu.y} song={menu.song} onClose={() => setMenu({ show: false, x: 0, y: 0, song: null })} onPlayNow={song => void selectSong(song)} onPlayNext={onPlayNext} onAddToFavorites={onAddToFavorites} onRemoveFromFavorites={onRemoveFromFavorites} onAddToPlaylist={onAddToPlaylist} onRemoveFromPlaylist={onRemoveFromPlaylist ? song => { void onRemoveFromPlaylist(song, playlistId) } : undefined} currentPlaylistId={playlistId} onViewComments={onViewComments} onViewAlbum={song => { const albumId = song.album?.mid || song.album?.id; if (albumId) onOpenAlbum?.(String(albumId), song.platform || platform) }} onViewArtist={song => { const artist = song.artists?.[0]; const artistId = artist?.mid || artist?.id; if (artistId) onOpenArtist?.(String(artistId), song.platform || platform) }} onCopyInfo={onCopyInfo} userPlaylists={userPlaylists} platform={platform} playerTheme={playerTheme} />
   </div>
 }
 

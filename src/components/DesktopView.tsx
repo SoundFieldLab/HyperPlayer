@@ -1143,9 +1143,12 @@ function DesktopView({
   // 播放全部
   const handlePlayAll = async () => {
     try {
-      const completeSongs = playlistPaging.hasMore
-        ? await playlistPaging.loadAll()
-        : playlistPaging.songs
+      const isRecentPlaylist = Boolean(selectedPlaylist?.isRecent || String(selectedPlaylist?.id) === '__recent__')
+      const completeSongs = isRecentPlaylist
+        ? playlistSongs
+        : playlistPaging.hasMore
+          ? await playlistPaging.loadAll()
+          : playlistPaging.songs
       if (completeSongs.length === 0) return
       onSongSelect(completeSongs[0], completeSongs, {
         surface: 'desktop-playlist',

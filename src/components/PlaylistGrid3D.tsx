@@ -377,8 +377,18 @@ export default function PlaylistGrid3D({
     return () => window.cancelAnimationFrame(frame)
   }, [containerElement])
 
-  const handlePlaySong = (song: Song) => {
-    onPlaySong(song, songs)
+  const handlePlaySong = async (song: Song) => {
+    if (!paging) {
+      onPlaySong(song, songs)
+      return
+    }
+    try {
+      const prepared = await paging.prepareSong(song)
+      if (prepared.songs.length > 0) onPlaySong(prepared.song, prepared.songs)
+      else onPlaySong(song, songs)
+    } catch {
+      // 完整准备失败时保留网格，错误由 paging.allError 展示。
+    }
   }
 
   const handlePlayNext = (song: Song) => {

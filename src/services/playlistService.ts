@@ -543,7 +543,7 @@ export function mapPlaylistTracksToSongs(tracks: any[], platform: MusicPlatform)
         track.albummid ? `https://y.gtimg.cn/music/photo_new/T002R300x300M000${track.albummid}.jpg` : ''
       )
     },
-    duration: Number(track.duration) || Number(track.interval || 0) * 1000,
+    duration: Number(track.interval || 0) * 1000 || Number(track.duration || 0),
     platform: 'qq',
     songType: track.songType ?? track.type,
     vip: track.pay?.payplay === 1 || track.vip === true
@@ -598,6 +598,9 @@ export async function getPlaylistTrackPage(
     : fallbackNextOffset
   if (data.more === true && nextOffset <= pageOffset) {
     throw new Error('歌单分页页码未前进，请重试')
+  }
+  if (rawTracks.length === 0 && total > pageOffset) {
+    throw new Error('歌单分页返回空页，请重试')
   }
   const more = typeof data.more === 'boolean'
     ? data.more && nextOffset > pageOffset

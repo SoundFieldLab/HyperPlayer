@@ -17,7 +17,7 @@ import type { LyricLine, Song } from '../services/musicApi'
 import type { PlaybackTimeStore } from '../audio/playbackTimeStore'
 import { clampPlaybackProgress, getLyricExcerpt } from '../services/desktopWidgetPlayback'
 import { fetchExploreHome, fetchExploreRecommendationBatch } from '../services/exploreApi'
-import { getNeteasePlaylistTrackPage, getPlaylistDetail } from '../services/playlistService'
+import { getPlaylistTrackPage } from '../services/playlistService'
 import {
   clearDesktopMusicActivity,
   DESKTOP_MUSIC_ACTIVITY_EVENT,
@@ -158,23 +158,6 @@ const formatMinutes = (seconds: number) => seconds < 60 ? `${seconds} 秒` : `${
 const formatBytes = (bytes: number) => {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 GB'
   return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`
-}
-
-function normalizePlaylistSongs(data: any, platform: MusicPlatform): Song[] {
-  const raw = platform === 'qq'
-    ? data?.songlist || data?.playlist?.tracks || data?.tracks || []
-    : data?.playlist?.tracks || data?.songs || data?.tracks || []
-  return raw.map((item: any) => platform === 'qq' ? {
-    id: Number(item.id || item.songid || 0), mid: item.mid || item.songmid, name: item.name || item.songname || '未知歌曲',
-    artists: (item.artists || item.singer || []).map((artist: any) => ({ id: artist.id, mid: artist.mid, name: artist.name })),
-    album: { id: item.album?.id || item.albumid, mid: item.album?.mid || item.albummid, name: item.album?.name || item.albumname || '', picUrl: item.album?.picUrl || (item.albummid ? `https://y.gtimg.cn/music/photo_new/T002R500x500M000${item.albummid}.jpg` : '') },
-    duration: Number(item.duration || item.interval || 0) * (Number(item.duration || 0) > 10000 ? 1 : 1000), platform: 'qq' as const,
-  } : {
-    id: Number(item.id || 0), mid: item.mid || item.songmid, name: item.name || '未知歌曲',
-    artists: (item.ar || item.artists || item.singer || []).map((artist: any) => ({ id: artist.id, mid: artist.mid, name: artist.name })),
-    album: { id: item.al?.id || item.album?.id, mid: item.al?.mid || item.album?.mid, name: item.al?.name || item.album?.name || '', picUrl: item.al?.picUrl || item.album?.picUrl || item.cover || '' },
-    duration: Number(item.dt || item.duration || 0), platform,
-  }).filter((song: Song) => song.id || song.mid)
 }
 
 function Shell({ children, cardBlurAmount, accentColor, onClick }: { children: React.ReactNode; cardBlurAmount: number; accentColor: string; onClick: () => void }) {
@@ -420,9 +403,7 @@ function DesktopExtraWidgetContent({ type, cardBlurAmount, accentColor, context,
     const request: Promise<Song[]> = (() => {
       const liked = context.playlists.find(playlist => playlist.isLike)
       if (!liked) return Promise.resolve([])
-      return context.platform === 'netease'
-        ? getNeteasePlaylistTrackPage(liked.id, 0, 120).then(page => normalizePlaylistSongs({ playlist: { tracks: page.tracks } }, context.platform))
-        : getPlaylistDetail(String(liked.id), context.platform).then(data => normalizePlaylistSongs(data, context.platform))
+      return getPlaylistTrackPage(liked.id, context.platform, 0, 120).then(page => page.songs)
     })()
     request.then(songs => { if (active) setFavoriteSongs(songs) }).catch(() => { if (active) setFavoriteSongs([]) }).finally(() => { if (active) setFavoritesLoading(false) })
     return () => { active = false }

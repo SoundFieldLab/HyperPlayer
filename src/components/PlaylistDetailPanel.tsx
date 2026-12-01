@@ -200,6 +200,20 @@ function PlaylistDetailPanel({
   
   // 判断歌曲是否为当前播放的歌曲（统一走 isSameSong，兼容各平台的 id 差异）
   const isSongCurrent = (song: Song) => isSameSong(currentSong, song)
+
+  const selectSong = async (song: Song) => {
+    if (!paging) {
+      onSongSelect(song, songs)
+      return
+    }
+    try {
+      const prepared = await paging.prepareSong(song)
+      if (prepared.songs.length > 0) onSongSelect(prepared.song, prepared.songs)
+      else onSongSelect(song, songs)
+    } catch {
+      // 完整准备失败时保留详情页，错误由 paging.allError 展示。
+    }
+  }
   
   // 计算当前播放歌曲在列表中的索引
   const currentSongIndex = useMemo(() => {
@@ -820,7 +834,7 @@ function PlaylistDetailPanel({
                           data-song-index={index}
                           onClick={(e) => {
                             e.stopPropagation()
-                            onSongSelect(song, songs)
+                            void selectSong(song)
                           }}
                           onContextMenu={(e) => {
                             e.preventDefault()
@@ -986,7 +1000,7 @@ function PlaylistDetailPanel({
           playerTheme={playerTheme}
           onClose={() => setContextMenu({ show: false, x: 0, y: 0, song: null })}
           onPlayNow={(song) => {
-            onSongSelect(song, songs)
+            void selectSong(song)
             setContextMenu({ show: false, x: 0, y: 0, song: null })
           }}
           onPlayNext={(song) => {

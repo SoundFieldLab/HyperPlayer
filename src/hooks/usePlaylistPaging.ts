@@ -29,6 +29,7 @@ export interface PlaylistPagingControls {
   setScrollTop: (scrollTop: number) => void
   loadMore: () => Promise<Song[]>
   retryMore: () => Promise<Song[]>
+  prepareSong: (song: Song) => Promise<{ song: Song; songs: Song[] }>
   locateSong: (song: Song) => Promise<Song[]>
   cancelAll: () => void
 }
@@ -45,7 +46,7 @@ interface PlaylistPagingSession {
 }
 
 function songIdentity(song: Song): string {
-  return `${song.platform || 'unknown'}:${song.mid || song.id || song.name}`
+  return `${song.platform || 'netease'}-${song.mid || song.id}`
 }
 
 function appendUniqueSongs(current: Song[], incoming: Song[]): Song[] {
@@ -190,6 +191,8 @@ export function usePlaylistPaging(pageSize = 50) {
     setInitialError('')
     setMoreError('')
     setAllError('')
+    setLoadingMore(false)
+    setLoadingAll(false)
     setAllProgress({ loaded: 0, total: 0 })
     scrollTopRef.current = 0
     setScrollTop(0)
@@ -264,6 +267,7 @@ export function usePlaylistPaging(pageSize = 50) {
     setLoadingAll(true)
     setAllError('')
     setMoreError('')
+    setLoadingMore(false)
     setAllProgress({ loaded: songsRef.current.length, total: session.total })
 
     let offset = songsRef.current.length > 0 ? session.nextOffset : 0
@@ -318,6 +322,16 @@ export function usePlaylistPaging(pageSize = 50) {
     }
   }, [abortRequest, applyPage, commitSongs, pageSize])
 
+  const prepareSong = useCallback(async (target: Song): Promise<{ song: Song; songs: Song[] }> => {
+    if (!sessionRef.current.hasMore) return { song: target, songs: songsRef.current }
+    const completeSongs = await loadAll()
+    const targetKey = songIdentity(target)
+    return {
+      song: completeSongs.find(song => songIdentity(song) === targetKey) || target,
+      songs: completeSongs,
+    }
+  }, [loadAll])
+
   const cancelAll = useCallback(() => {
     requestRef.current?.abort()
     requestRef.current = null
@@ -337,7 +351,14 @@ export function usePlaylistPaging(pageSize = 50) {
 
   const removeSong = useCallback((target: Song) => {
     const targetKey = songIdentity(target)
-    commitSongs(songsRef.current.filter(song => songIdentity(song) !== targetKey))
+    const nextSongs = songsRef.current.filter(song => songIdentity(song) !== targetKey)
+    if (nextSongs.length === songsRef.current.length) return
+    commitSongs(nextSongs)
+    const session = sessionRef.current
+    session.nextOffset = Math.max(0, session.nextOffset - 1)
+    session.total = Math.max(0, session.total - 1)
+    setNextOffset(session.nextOffset)
+    setTotal(session.total)
   }, [commitSongs])
 
   const retryMore = useCallback(() => loadMore(true), [loadMore])
@@ -449,6 +470,7 @@ export function usePlaylistPaging(pageSize = 50) {
     open,
     loadMore,
     retryMore,
+    prepareSong,
     locateSong,
     loadAll,
     retryInitial,

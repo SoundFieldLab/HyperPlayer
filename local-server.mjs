@@ -827,7 +827,7 @@ function clearQQPlaylistPageCache(id, accountFingerprint) {
 }
 
 async function fetchQQPlaylistPage(id, offset = 0, limit = 50, cookie = '', forceRefresh = false) {
-  const requestCookie = cookie || qqMusicCookie
+  const requestCookie = resolveRequestCookie(cookie)
   const accountFingerprint = requestCookie ? qqHash33(requestCookie).toString(36) : 'guest'
   const safeOffset = Math.max(0, Number(offset) || 0)
   const safeLimit = Math.max(1, Math.min(100, Number(limit) || 50))
@@ -7314,7 +7314,8 @@ async function getNeteasePlaylistTrackIds(id, cookie = '') {
     try {
       const url = new URL('https://music.163.com/api/v6/playlist/detail')
       url.searchParams.set('id', String(id))
-      url.searchParams.set('n', '100000')
+      // 完整顺序来自 trackIds；只取一条 track 避免首屏分页前先下载整单歌曲详情。
+      url.searchParams.set('n', '1')
       url.searchParams.set('s', '0')
       const response = await fetch(url, {
         headers: {

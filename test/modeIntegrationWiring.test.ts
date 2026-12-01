@@ -58,6 +58,9 @@ describe('mode integration wiring', () => {
     for (const mode of ['ExploreView.tsx', 'TraditionalView.tsx', 'DesktopView.tsx']) {
       expect(source(`components/${mode}`)).toContain('usePlaylistPaging()')
     }
+    const desktopWidgets = source('components/DesktopExtraWidgets.tsx')
+    expect(desktopWidgets).toContain('getPlaylistTrackPage')
+    expect(desktopWidgets).not.toContain('getPlaylistDetail')
   })
 
   it('keeps playback surfaces on cover-derived color instead of settings accent', () => {

@@ -24,6 +24,7 @@ import {
   mergeLyricsWithTranslationAndRoman,
 } from '../src/services/lyricsSelection'
 import type { LyricLine, Song } from '../src/services/musicApi'
+import { mapPlaylistTracksToSongs } from '../src/services/playlistService'
 
 // ─────────────────────────────────────────────────────────────
 // 1. 歌曲身份：App 旧 getSongKey
@@ -91,7 +92,87 @@ describe('歌曲身份（detailNavigation vs App.getSongKey）', () => {
 })
 
 // ─────────────────────────────────────────────────────────────
-// 2. 进程内缓存：旧 Map + expiresAt + while(size>max)
+// 2. 歌单曲目映射：旧 HomeView/ProfileView 内联实现
+// ─────────────────────────────────────────────────────────────
+
+/** 旧实现（HomeView.tsx 重构前）：歌单 track 转 Song。 */
+function legacyMapPlaylistTracksToSongs(tracks: any[], platform: MusicPlatform): Song[] {
+  if (platform === 'netease') {
+    return tracks.map((track: any) => ({
+      id: track.id,
+      name: track.name,
+      artists: track.ar || track.artists || [],
+      album: track.al || track.album || {},
+      duration: track.dt || track.duration || 0,
+      platform: 'netease',
+      vip: track.vip || false,
+      fee: track.fee || 0
+    }))
+  }
+
+  return tracks.map((track: any) => ({
+    id: track.songid || track.id,
+    mid: track.songmid || track.mid,
+    name: track.songname || track.name,
+    artists: track.singer || [],
+    album: {
+      name: track.albumname || track.album?.name || '',
+      picUrl: track.albumpic || (track.albummid ? `https://y.gtimg.cn/music/photo_new/T002R300x300M000${track.albummid}.jpg` : '')
+    },
+    duration: Number(track.interval || 0) * 1000 || Number(track.duration || 0),
+    platform: 'qq',
+    vip: track.pay?.payplay === 1 || false
+  }))
+}
+
+describe('歌单曲目映射（playlistService vs 旧内联实现）', () => {
+  const cases: Array<{ name: string; input: { tracks: any[]; platform: MusicPlatform } }> = [
+    {
+      name: '网易云字段',
+      input: {
+        platform: 'netease',
+        tracks: [{
+          id: 101,
+          name: '云歌曲',
+          ar: [{ id: 1, name: '歌手A' }],
+          al: { id: 2, name: '专辑A', picUrl: 'https://cover/a.jpg' },
+          dt: 181000,
+          vip: true,
+          fee: 1,
+        }],
+      },
+    },
+    {
+      name: 'QQ 省略字段与时长',
+      input: {
+        platform: 'qq',
+        tracks: [{
+          songid: 202,
+          songmid: 'qq-mid',
+          songname: 'QQ 歌曲',
+          singer: [{ id: 2, name: '歌手B' }],
+          albumname: '专辑B',
+          albummid: 'album-mid',
+          interval: 200,
+          pay: { payplay: 1 },
+        }],
+      },
+    },
+  ]
+
+  for (const result of runEquivalence(
+    cases,
+    input => legacyMapPlaylistTracksToSongs(input.tracks, input.platform),
+    input => mapPlaylistTracksToSongs(input.tracks, input.platform),
+  )) {
+    it(result.name, () => {
+      expect(result.current).toEqual(result.legacy)
+    })
+  }
+})
+
+// ─────────────────────────────────────────────────────────────
+// 3. 进程内缓存：旧 Map + expiresAt + while(size>max)
 // ─────────────────────────────────────────────────────────────
 
 interface LegacyCacheOptions {
@@ -245,7 +326,7 @@ describe('进程内缓存（TtlCache vs 旧 Map 实现）', () => {
 })
 
 // ─────────────────────────────────────────────────────────────
-// 3. upNext 秒数钳制：App 与注册表两处旧写法
+// 4. upNext 秒数钳制：App 与注册表两处旧写法
 // ─────────────────────────────────────────────────────────────
 
 /** 旧实现（App.tsx 读取侧）：parseInt + clamp，空串回落 10。 */
@@ -287,7 +368,7 @@ describe('upNext 秒数（新 normalize vs 旧两套）', () => {
 })
 
 // ─────────────────────────────────────────────────────────────
-// 4. 歌词：能力检测 / 空壳过滤 / 合并阈值
+// 5. 歌词：能力检测 / 空壳过滤 / 合并阈值
 // ─────────────────────────────────────────────────────────────
 
 type Capabilities = ReturnType<typeof detectLyricsCapabilities>
